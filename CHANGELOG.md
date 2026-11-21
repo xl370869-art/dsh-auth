@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.1-dsh.3 (candidate)
+
+- Target DSH 0.2.2-rc.5 (cordis 4.1, schemastery 3.19); peer ranges now start at 0.2.2-rc.5.
+- Require Node.js 24.9 or newer, matching DSH 0.2.2.
+
 ## v0.3.1-dsh.2 (candidate)
 
 - Allow a root-authorized password reset to initialize an exactly unconfigured administrator with explicit `--initial-admin-username NAME`.
