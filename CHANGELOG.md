@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1-dsh.2 (candidate)
+
+- Allow a root-authorized password reset to initialize an exactly unconfigured administrator with explicit `--initial-admin-username NAME`.
+- Preserve configured usernames and the existing authorization, credential ownership, session revocation, and rollback behavior.
+- Cover initial password login and subsequent reset through a real managed proxy, including revoked sessions and rejected old passwords.
+
 ## v0.3.1-dsh.1
 
 - Adapt native browser admission to DSH 0.2.1-rc.2 while retaining native denials.

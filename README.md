@@ -267,6 +267,8 @@ characters; picture URLs must be HTTPS without credentials or fragments.
 
 ## Reset the password
 
+For login-token installations without an administrator password, add `--initial-admin-username NAME` to the root-authorized `reset-password` command for initial setup. Configured installations retain their existing username. Omitting the option still refuses an unconfigured administrator. Session revocation and rollback apply to both paths.
+
 Signed-in administrators can open **Settings → General → Reset password**, enter the current password, and set a new one. That updates the stored hash and signs out other browser sessions; it does not rotate the session secret.
 
 If the current password is unavailable, operators with root on an installation created by `setup` can run the interactive reset:
