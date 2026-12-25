@@ -1,6 +1,6 @@
 # dsh-auth
 
-> This fork provides the DSH 0.2.2-rc.5 integration build `0.3.1-dsh.3` through GitHub Releases and frozen runtime archives. It is not published as the upstream npm package. For managed image upgrades, use the coordinated runtime upgrade; do not replace the profile bundle independently. The general setup guide below describes standalone deployments.
+> This fork provides the DSH 0.3.0-rc.4 integration build `0.3.1-dsh.4` through GitHub Releases and frozen runtime archives. It is not published as the upstream npm package. For managed image upgrades, use the coordinated runtime upgrade; do not replace the profile bundle independently. The general setup guide below describes standalone deployments.
 
 English | [简体中文](README.zh-CN.md)
 
@@ -37,7 +37,7 @@ When setup finds a pre-installed bundle whose package name, version, and build c
 
 The interactive installer asks for the exact DSH service, administrator initialization method, HTTPS hostname, and TLS mode; shows a secret-free plan; and changes the system only after you type the exact confirmation. It installs the pinned bundle into the selected DSH profile, copies a checksum-verified Caddy binary bundled in the same package, writes permission-restricted authentication state, and enables an independent `dsh-auth-caddy.service`. It never stores a plaintext password and never downloads Caddy at setup time.
 
-Normal deployment requires Linux x64 or ARM64, systemd, Node.js 24.9 or newer, and DSH Web 0.2.2-rc.5. Automatic TLS is the HTTPS default. Manual TLS requires an existing certificate and key. `--server-name` accepts either a DNS name or a public literal IP address.
+Normal deployment requires Linux x64 or ARM64, systemd, Node.js 24.22.3 or newer, and DSH Web 0.3.0-rc.4. Automatic TLS is the HTTPS default. Manual TLS requires an existing certificate and key. `--server-name` accepts either a DNS name or a public literal IP address.
 
 The standalone installer explicitly enables `DSH_AUTH_NATIVE_AUTH_BRIDGE=true`: a valid, revocable dsh-auth session can then act as the native Harness operator while native Host and Origin checks remain enforced. The plugin defaults this option to `false`. Multi-user gateways such as Chatroom must leave it disabled and enforce their own resource authorization. Revoking a dsh-auth session does not revoke separately issued native Harness credentials.
 

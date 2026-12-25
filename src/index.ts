@@ -43,7 +43,7 @@ export function apply(ctx: Context, config: ResolvedConfig): void {
     theme: ctx.settings.describe().find(entry => entry.ns === THEME_NAMESPACE)?.value,
   }), logger)
   if (config.nativeAuthBridge) {
-    ctx.inject(['connection'], nativeCtx => {
+    ctx.inject(['connection', 'connection.authentication'], nativeCtx => {
       nativeCtx.effect(() => installNativeAuthBridge(nativeCtx.connection, headers => application.isAuthenticated(headers)), 'dsh-auth: native operator bridge')
     })
   }
@@ -55,6 +55,7 @@ export function apply(ctx: Context, config: ResolvedConfig): void {
   const route: WebRoute = {
     kind: 'prefix',
     path: config.basePath,
+    auth: 'anonymous',
     handler: (req, res) => application.handle(req, res),
   }
   ctx.effect(() => ctx.webServer.register(route), `dsh-auth: ${config.basePath} route`)

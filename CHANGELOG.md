@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1-dsh.4 (candidate)
+
+- Target DSH 0.3.0-rc.4 (cordis 4.2, schemastery 3.20); peer ranges now start at 0.3.0-rc.4.
+- Register native operator peers through the DSH connection authentication provider and mark the `/auth` route anonymous so it enforces its own admission.
+- Require Node.js 24.22.3 or newer, matching DSH 0.3.0.
+
 ## v0.3.1-dsh.3 (candidate)
 
 - Target DSH 0.2.2-rc.5 (cordis 4.1, schemastery 3.19); peer ranges now start at 0.2.2-rc.5.
