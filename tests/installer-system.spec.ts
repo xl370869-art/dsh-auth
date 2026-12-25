@@ -207,7 +207,7 @@ describe('system installer transactions', () => {
     const exitCode = await runCli(['setup', ...SYSTEM_ARGS, '--password-stdin'], new FakeCliIo(false, [], [], PASSWORD), host)
 
     expect(exitCode).toBe(6)
-    expect(host.commands.some(command => command.args.includes('add') && command.args.some(argument => /^dsh-auth@\d+\.\d+\.\d+$/u.test(argument)))).toBe(true)
+    expect(host.commands.some(command => command.args.includes('add') && command.args.includes(`dsh-auth@${PACKAGE_VERSION}`))).toBe(true)
     expect(host.commands.some(command => command.args.includes('remove') && command.args.includes('dsh-auth'))).toBe(true)
     expect(host.readFile('/root/.dsh/profiles/web/package.json')).not.toContain('dsh-auth"')
   }, 30_000)
@@ -376,6 +376,34 @@ describe('system installer transactions', () => {
     const output = allowed.outputs.join('')
     expect(output).not.toContain(password)
     expect(JSON.parse(output)).toMatchObject({ schemaVersion: 2, command: 'reset-password', status: 'success', exitCode: 0, sessionsRevoked: true })
+  }, 30_000)
+
+  it('initializes an exactly unconfigured administrator only with an explicit username', async () => {
+    const host = readyHost()
+    await runCli(['setup', ...SYSTEM_ARGS, '--password-stdin'], new FakeCliIo(false, [], [], randomBytes(18).toString('base64url')), host)
+    const statePath = '/var/lib/dsh-auth/auth-state.json'
+    const document = JSON.parse(host.readFile(statePath)) as Record<string, unknown>
+    const stat = host.stat(statePath)
+    host.addFile(statePath, `${JSON.stringify({ ...document, administrator: { id: 'admin', username: null, passwordHash: null, configuredAt: null } })}\n`, 0o600, stat.uid, stat.gid)
+    const oldSecret = host.readFile('/etc/dsh-auth/session-secret')
+    const reset = ['reset-password', '--non-interactive', '--authorize-password-reset', '--password-stdin'] as const
+
+    const refused = new FakeCliIo(false, [], [], randomBytes(18).toString('base64url'))
+    await expect(runCli([...reset], refused, host)).resolves.toBe(4)
+    expect(refused.stdinReads).toBe(0)
+    expect(host.readFile('/etc/dsh-auth/session-secret')).toBe(oldSecret)
+
+    await expect(runCli([...reset, '--initial-admin-username', 'bad\u0000name'], new FakeCliIo(false, [], [], randomBytes(18).toString('base64url')), host)).resolves.toBe(2)
+
+    const password = randomBytes(18).toString('base64url')
+    await expect(runCli([...reset, '--initial-admin-username', 'owner'], new FakeCliIo(false, [], [], password), host)).resolves.toBe(0)
+    const initialized = JSON.parse(host.readFile(statePath)) as { readonly administrator: { readonly username: string; readonly passwordHash: string } }
+    expect(initialized.administrator.username).toBe('owner')
+    await expect(verifyPassword(password, initialized.administrator.passwordHash)).resolves.toBe(true)
+    expect(host.readFile('/etc/dsh-auth/session-secret')).not.toBe(oldSecret)
+
+    await expect(runCli([...reset, '--initial-admin-username', 'other'], new FakeCliIo(false, [], [], randomBytes(18).toString('base64url')), host)).resolves.toBe(0)
+    expect((JSON.parse(host.readFile(statePath)) as { readonly administrator: { readonly username: string } }).administrator.username).toBe('owner')
   }, 30_000)
 
   it('restores both credentials when the password-reset start fails', async () => {

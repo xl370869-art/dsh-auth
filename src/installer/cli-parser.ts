@@ -43,6 +43,7 @@ const FLAG_DECLARATIONS: readonly FlagDeclaration[] = [
   { name: '--ttl-seconds', kind: 'value', valueHint: '60..300', help: 'login token lifetime for issue-login-token (default: 300)' },
   { name: '--auth-state-file', kind: 'value', valueHint: '/absolute/path', help: 'explicit 0600 state file for container token issue' },
   { name: '--public-origin', kind: 'value', valueHint: 'ORIGIN', help: 'public origin for container or proxied system token issue' },
+  { name: '--initial-admin-username', kind: 'value', valueHint: 'NAME', help: 'initialize an unconfigured administrator during authorized password reset' },
   { name: '--authorize-password-reset', kind: 'boolean', help: 'required for non-interactive password reset' },
   { name: '--authorize-uninstall', kind: 'boolean', help: 'required for non-interactive uninstall' },
   { name: '--authorize-upgrade', kind: 'boolean', help: 'required for non-interactive upgrade' },
@@ -154,7 +155,7 @@ export function renderHelp(): string {
                   [--non-interactive] [--authorize-upgrade] [--json]
   dsh-auth reset-password [--non-interactive] [--json]
                           [--password-stdin|--password-file PATH]
-                          [--authorize-password-reset]
+                          [--authorize-password-reset] [--initial-admin-username NAME]
   dsh-auth uninstall [--non-interactive] [--json] [--dry-run]
                      [--authorize-uninstall]
   dsh-auth issue-login-token [--ttl-seconds 60..300]

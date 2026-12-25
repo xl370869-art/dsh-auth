@@ -1,5 +1,5 @@
 import { authStateSecretId, createAuthStateDocument } from '../auth-state.js'
-import { assertAdministratorPassword, hashPassword, parsePasswordHash } from '../password.js'
+import { assertAdministratorPassword, hashPassword, parseAdministratorUsername, parsePasswordHash } from '../password.js'
 import { discoverDshService } from './discovery.js'
 import { DEFAULT_STATE_FILE } from './doctor.js'
 import { InstallerError } from './errors.js'
@@ -19,6 +19,27 @@ function runChecked(host: InstallerHost, command: CommandSpec, code: string): vo
   }
 }
 
+function inspectAdministrator(authState: string): string | null {
+  let parsed: {
+    readonly schemaVersion?: unknown
+    readonly administrator?: { readonly id?: unknown; readonly username?: unknown; readonly passwordHash?: unknown; readonly configuredAt?: unknown }
+  }
+  try {
+    parsed = JSON.parse(authState) as typeof parsed
+  } catch {
+    throw new InstallerError('managed authentication state is invalid', ExitCode.conflict)
+  }
+  if (parsed.schemaVersion !== 2) throw new InstallerError('managed authentication state is invalid', ExitCode.conflict)
+  const admin = parsed.administrator
+  const empty = admin?.id === 'admin' && admin.username === null && admin.passwordHash === null && admin.configuredAt === null
+  if (empty) return null
+  if (typeof admin?.username !== 'string' || typeof admin.passwordHash !== 'string') {
+    throw new InstallerError('password reset requires a configured administrator', ExitCode.conflict)
+  }
+  parsePasswordHash(admin.passwordHash)
+  return admin.username
+}
+
 interface CredentialBackup {
   readonly authState: string
   readonly sessionSecret: string
@@ -28,6 +49,7 @@ interface CredentialBackup {
   readonly authGid: number
   readonly secretUid: number
   readonly secretGid: number
+  readonly administratorUsername: string | null
 }
 
 function inspectCredentials(host: InstallerHost, authStateFile: string, sessionSecretFile: string, expectedUid: number, expectedGid: number): CredentialBackup {
@@ -48,17 +70,7 @@ function inspectCredentials(host: InstallerHost, authStateFile: string, sessionS
   const sessionSecret = host.readFile(sessionSecretFile)
   if (!/^[A-Za-z0-9_-]{43}\n?$/u.test(sessionSecret)) throw new InstallerError('managed session secret is invalid', ExitCode.conflict)
   const authState = host.readFile(authStateFile)
-  let parsed: { readonly schemaVersion?: unknown; readonly administrator?: { readonly username?: unknown; readonly passwordHash?: unknown } }
-  try {
-    parsed = JSON.parse(authState) as typeof parsed
-  } catch {
-    throw new InstallerError('managed authentication state is invalid', ExitCode.conflict)
-  }
-  if (parsed.schemaVersion !== 2) throw new InstallerError('managed authentication state is invalid', ExitCode.conflict)
-  if (typeof parsed.administrator?.username !== 'string' || typeof parsed.administrator.passwordHash !== 'string') {
-    throw new InstallerError('password reset requires a configured administrator', ExitCode.conflict)
-  }
-  parsePasswordHash(parsed.administrator.passwordHash)
+  const administratorUsername = inspectAdministrator(authState)
   return {
     authState,
     sessionSecret,
@@ -68,6 +80,7 @@ function inspectCredentials(host: InstallerHost, authStateFile: string, sessionS
     authGid: authStat.gid,
     secretUid: secretStat.uid,
     secretGid: secretStat.gid,
+    administratorUsername,
   }
 }
 
@@ -77,8 +90,18 @@ function replaceCredential(host: InstallerHost, path: string, content: string, m
   host.chmod(path, mode)
 }
 
+function resolveUsername(saved: string | null, initial: string | undefined): string {
+  if (saved !== null) return saved
+  if (initial === undefined) throw new InstallerError('password reset requires a configured administrator or --initial-admin-username for initial setup', ExitCode.conflict)
+  try {
+    return parseAdministratorUsername(initial)
+  } catch (error) {
+    throw new InstallerError(error instanceof Error ? error.message : 'administrator username is invalid', ExitCode.usage)
+  }
+}
+
 /** Replace managed credentials and revoke sessions without changing non-secret installation settings. */
-export async function resetManagedPassword(host: InstallerHost, readPassword: () => Promise<string>, stateFile = DEFAULT_STATE_FILE): Promise<void> {
+export async function resetManagedPassword(host: InstallerHost, readPassword: () => Promise<string>, stateFile = DEFAULT_STATE_FILE, initialUsername?: string): Promise<void> {
   if (host.effectiveUid !== 0) throw new InstallerError('password reset requires root', ExitCode.permission)
   const state = readInstallState(host, stateFile)
   if (state === undefined) throw new InstallerError('managed dsh-auth installation was not found', ExitCode.conflict)
@@ -87,7 +110,7 @@ export async function resetManagedPassword(host: InstallerHost, readPassword: ()
   const service = discoverDshService(host, state.dshService, { dshHome: state.dshHome, dshExecutable: state.dshExecutable })
   if (!['active', 'inactive', 'failed'].includes(service.activeState)) throw new InstallerError('DSH service is changing state; retry password reset after it settles', ExitCode.prerequisite)
   const backup = inspectCredentials(host, state.paths.authStateFile, state.paths.sessionSecretFile, service.uid, service.gid)
-  const parsed = JSON.parse(backup.authState) as { readonly administrator: { readonly username: string } }
+  const username = resolveUsername(backup.administratorUsername, initialUsername)
   const password = await readPassword()
   try {
     assertAdministratorPassword(password)
@@ -97,7 +120,7 @@ export async function resetManagedPassword(host: InstallerHost, readPassword: ()
   const passwordHash = await hashPassword(password)
   const sessionSecret = host.randomBytes(32).toString('base64url')
   const document = createAuthStateDocument(authStateSecretId(Buffer.from(sessionSecret)), {
-    username: parsed.administrator.username,
+    username,
     passwordHash,
     configuredAt: Date.now(),
   })

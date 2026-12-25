@@ -328,7 +328,7 @@ function passwordSource(parsed: ParsedArguments, interactive: boolean): Password
 }
 
 async function runResetPassword(parsed: ParsedArguments, io: CliIo, host: InstallerHost): Promise<number> {
-  const allowed = new Set(['--password-file', '--password-stdin', '--authorize-password-reset', '--non-interactive', '--json'])
+  const allowed = new Set(['--initial-admin-username', '--password-file', '--password-stdin', '--authorize-password-reset', '--non-interactive', '--json'])
   const unknown = [...parsed.values.keys(), ...parsed.flags].filter(option => !allowed.has(option))
   if (unknown.length > 0) throw new InstallerError(`reset-password does not accept ${unknown.join(', ')}`, ExitCode.usage)
   const json = parsed.flags.has('--json')
@@ -342,7 +342,7 @@ async function runResetPassword(parsed: ParsedArguments, io: CliIo, host: Instal
     throw new InstallerError('non-interactive password reset requires --authorize-password-reset', ExitCode.usage)
   }
   const reader = setupSecrets(io, host, source, 'reset-password')
-  await resetManagedPassword(host, async () => await reader.readPassword())
+  await resetManagedPassword(host, async () => await reader.readPassword(), undefined, parsed.values.get('--initial-admin-username'))
   if (json) io.writeOut(`${JSON.stringify({ schemaVersion: 2, command: 'reset-password', status: 'success', exitCode: ExitCode.success, sessionsRevoked: true })}\n`)
   else io.writeOut('dsh-auth password reset completed; all existing sessions were revoked.\n')
   return ExitCode.success

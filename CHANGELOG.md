@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.3.1-dsh.3 (candidate)
+
+- Target DSH 0.2.2-rc.5 (cordis 4.1, schemastery 3.19); peer ranges now start at 0.2.2-rc.5.
+- Require Node.js 24.9 or newer, matching DSH 0.2.2.
+
+## v0.3.1-dsh.2 (candidate)
+
+- Allow a root-authorized password reset to initialize an exactly unconfigured administrator with explicit `--initial-admin-username NAME`.
+- Preserve configured usernames and the existing authorization, credential ownership, session revocation, and rollback behavior.
+- Cover initial password login and subsequent reset through a real managed proxy, including revoked sessions and rejected old passwords.
+
+## v0.3.1-dsh.1
+
+- Adapt native browser admission to DSH 0.2.1-rc.2 while retaining native denials.
+- Coordinate runtime/profile activation, verification, rollback and interrupted recovery with managed authentication.
+- Preserve legacy 0.2.3 deployment templates and configuration during rollback.
+- Distribute this fork as a GitHub prerelease and frozen runtime artifact; no upstream npm publication.
+
 ## v0.3.0
 
 Changes since [v0.2.3](https://github.com/hxy91819/dsh-auth/compare/v0.2.3...v0.3.0).
