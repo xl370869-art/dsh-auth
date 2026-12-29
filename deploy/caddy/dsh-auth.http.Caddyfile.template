@@ -37,16 +37,29 @@ http://{{SITE_HOST}}:{{HTTP_PORT}}, http://:{{HTTP_PORT}} {
 		@public_verify path /auth/verify
 		respond @public_verify 404
 
+		request_header -X-Original-Origin
+		request_header -X-Original-Sec-Fetch-Site
+		request_header -X-Dsh-Auth-Original-Origin
+		request_header -X-Dsh-Auth-Original-Sec-Fetch-Site
+		@has_origin header Origin *
+		request_header @has_origin X-Dsh-Auth-Original-Origin {header.Origin}
+		@has_fetch_site header Sec-Fetch-Site *
+		request_header @has_fetch_site X-Dsh-Auth-Original-Sec-Fetch-Site {header.Sec-Fetch-Site}
+
 		@auth path /auth /auth/*
 		handle @auth {
 			request_body {
 				max_size 20KiB
 			}
 			reverse_proxy {{UPSTREAM}} {
+				header_up -Origin
+				header_up -Sec-Fetch-Site
 				header_up Host {upstream_hostport}
 				header_up X-Forwarded-Host {{FORWARDED_HOST}}
 				header_up X-Forwarded-Proto {{FORWARDED_PROTO}}
 				header_up X-Real-IP {{REAL_IP}}
+				header_up X-Original-Origin {header.X-Dsh-Auth-Original-Origin}
+				header_up X-Original-Sec-Fetch-Site {header.X-Dsh-Auth-Original-Sec-Fetch-Site}
 			}
 		}
 
@@ -91,6 +104,8 @@ http://{{SITE_HOST}}:{{HTTP_PORT}}, http://:{{HTTP_PORT}} {
 			uri /auth/verify
 			header_up -Connection
 			header_up -Upgrade
+			header_up -Origin
+			header_up -Sec-Fetch-Site
 			header_up Host {upstream_hostport}
 			header_up X-Forwarded-Host {{FORWARDED_HOST}}
 			header_up X-Forwarded-Proto {{FORWARDED_PROTO}}
@@ -98,6 +113,8 @@ http://{{SITE_HOST}}:{{HTTP_PORT}}, http://:{{HTTP_PORT}} {
 			header_up X-Original-URI {header.X-Dsh-Auth-Original-URI}
 			header_up X-Original-Method {header.X-Dsh-Auth-Original-Method}
 			header_up X-Original-Upgrade {header.X-Dsh-Auth-Original-Upgrade}
+			header_up X-Original-Origin {header.X-Dsh-Auth-Original-Origin}
+			header_up X-Original-Sec-Fetch-Site {header.X-Dsh-Auth-Original-Sec-Fetch-Site}
 			copy_headers X-Dsh-Auth-User-Id X-Dsh-Auth-Subject X-Dsh-Auth-Username X-Dsh-Auth-Display-Name X-Dsh-Auth-Picture X-Dsh-Auth-Roles Set-Cookie>X-Dsh-Auth-Renewal
 		}
 
@@ -110,6 +127,8 @@ http://{{SITE_HOST}}:{{HTTP_PORT}}, http://:{{HTTP_PORT}} {
 		request_header -X-Dsh-Auth-Original-Method
 		request_header -X-Dsh-Auth-Original-URI
 		request_header -X-Dsh-Auth-Original-Upgrade
+		request_header -X-Dsh-Auth-Original-Origin
+		request_header -X-Dsh-Auth-Original-Sec-Fetch-Site
 		request_header -timestamp
 		request_header -signature
 		request_header -x-rio-seq
@@ -120,6 +139,7 @@ http://{{SITE_HOST}}:{{HTTP_PORT}}, http://:{{HTTP_PORT}} {
 
 		reverse_proxy {{UPSTREAM}} {
 			flush_interval -1
+			header_up -Sec-Fetch-Site
 			header_up Host {upstream_hostport}
 			header_up X-Forwarded-Host {{FORWARDED_HOST}}
 			header_up X-Forwarded-Proto {{FORWARDED_PROTO}}

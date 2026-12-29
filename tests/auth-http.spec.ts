@@ -213,6 +213,51 @@ describe('observable authentication flow', () => {
       expect(denied.status).toBe(403)
       expect(denied.headers.get('cache-control')).toBe('no-store')
     }
+
+    // Trusted proxy forwarded X-Original-Origin / X-Original-Sec-Fetch-Site (DSH 0.4.0-rc.1 loopback Caddy edge)
+    const forwardedWsAllowed = await fetch(`${running.baseUrl}/auth/verify`, {
+      headers: {
+        cookie: sessionCookie,
+        'x-forwarded-host': 'auth.test',
+        'x-forwarded-proto': 'https',
+        'x-original-method': 'GET',
+        'x-original-upgrade': 'websocket',
+        'x-original-origin': 'https://auth.test',
+        'x-original-sec-fetch-site': 'same-origin',
+      },
+    })
+    expect(forwardedWsAllowed.status).toBe(204)
+
+    const forwardedWsAnonymous = await fetch(`${running.baseUrl}/auth/verify`, {
+      headers: {
+        'x-forwarded-host': 'auth.test',
+        'x-forwarded-proto': 'https',
+        'x-original-method': 'GET',
+        'x-original-upgrade': 'websocket',
+        'x-original-origin': 'https://auth.test',
+        'x-original-sec-fetch-site': '',
+      },
+    })
+    expect(forwardedWsAnonymous.status).toBe(401)
+
+    for (const forwardedDeniedHeaders of [
+      { 'x-original-origin': '', 'x-original-sec-fetch-site': '' },
+      { 'x-original-origin': 'null', 'x-original-sec-fetch-site': 'same-origin' },
+      { 'x-original-origin': 'https://attacker.invalid', 'x-original-sec-fetch-site': 'same-origin' },
+      { 'x-original-origin': 'https://auth.test', 'x-original-sec-fetch-site': 'cross-site' },
+    ]) {
+      const forwardedDenied = await fetch(`${running.baseUrl}/auth/verify`, {
+        headers: {
+          cookie: sessionCookie,
+          'x-forwarded-host': 'auth.test',
+          'x-forwarded-proto': 'https',
+          'x-original-method': 'GET',
+          'x-original-upgrade': 'websocket',
+          ...forwardedDeniedHeaders,
+        },
+      })
+      expect(forwardedDenied.status).toBe(403)
+    }
   }, 30_000)
 
   it('rejects open redirects, tampered sessions, untrusted origins, and bad CSRF tokens', async () => {

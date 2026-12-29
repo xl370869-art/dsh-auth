@@ -74,10 +74,24 @@ function publicOrigin(req: IncomingMessage, config: ResolvedConfig): string | un
   }
 }
 
+function forwardedOrDirectHeader(
+  req: IncomingMessage,
+  config: ResolvedConfig,
+  forwardedName: string,
+  directName: string,
+): string | undefined {
+  if (isTrustedProxy(req, config)) {
+    const forwarded = headerValue(req, forwardedName)
+    if (forwarded !== undefined) return forwarded.length > 0 ? forwarded : undefined
+  }
+  return headerValue(req, directName)
+}
+
 export function hasSameOrigin(req: IncomingMessage, config: ResolvedConfig): boolean {
   const expected = publicOrigin(req, config)
   if (expected === undefined) return false
-  const supplied = headerValue(req, 'origin') ?? headerValue(req, 'referer')
+  const supplied = forwardedOrDirectHeader(req, config, 'x-original-origin', 'origin')
+    ?? headerValue(req, 'referer')
   if (supplied === undefined) return false
   try {
     return new URL(supplied).origin === expected
@@ -90,7 +104,7 @@ export function protectedRequestOriginAllowed(req: IncomingMessage, config: Reso
   const originalMethod = headerValue(req, 'x-original-method') ?? 'GET'
   const originalUpgrade = headerValue(req, 'x-original-upgrade')
   if ((originalMethod === 'GET' || originalMethod === 'HEAD') && !originalUpgrade) return true
-  const fetchSite = headerValue(req, 'sec-fetch-site')
+  const fetchSite = forwardedOrDirectHeader(req, config, 'x-original-sec-fetch-site', 'sec-fetch-site')
   if (fetchSite !== undefined && fetchSite !== 'same-origin' && fetchSite !== 'none') return false
   return hasSameOrigin(req, config)
 }

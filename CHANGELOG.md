@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.1-dsh.6 (candidate)
+
+- Preserve client `Origin` and `Sec-Fetch-Site` through trusted `X-Original-Origin` / `X-Original-Sec-Fetch-Site` headers in Caddy templates while stripping cross-authority browser headers toward loopback DSH `0.4.0-rc.1` `webserver/authorize` source checks.
+- Enforce `hasSameOrigin()` and `protectedRequestOriginAllowed()` from trusted-proxy `X-Original-Origin` / `X-Original-Sec-Fetch-Site` headers without weakening cross-origin or missing-origin denials.
+
+## v0.3.1-dsh.5 (candidate)
+
+- Target DSH 0.4.0-rc.1 (cordis 4.3, schemastery 3.21); migrate native auth service registration to `connection:authentication` and require Node.js 24.24.0 or newer.
+
 ## v0.3.1-dsh.4 (candidate)
 
 - Target DSH 0.3.0-rc.4 (cordis 4.2, schemastery 3.20); peer ranges now start at 0.3.0-rc.4.
