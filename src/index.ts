@@ -43,7 +43,7 @@ export function apply(ctx: Context, config: ResolvedConfig): void {
     theme: ctx.settings.describe().find(entry => entry.ns === THEME_NAMESPACE)?.value,
   }), logger)
   if (config.nativeAuthBridge) {
-    ctx.inject(['connection', 'connection.authentication'], nativeCtx => {
+    ctx.inject(['connection', 'connection:authentication'], nativeCtx => {
       nativeCtx.effect(() => installNativeAuthBridge(nativeCtx.connection, headers => application.isAuthenticated(headers)), 'dsh-auth: native operator bridge')
     })
   }
